@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>仙逆·问道</title>
+<style>
+/* ============================================
+   CSS Custom Properties & Reset
+   ============================================ */
+:root {
+  --ink-deep: #08080f;
+  --ink-dark: #0f0f1a;
+  --ink-mid: #1a1a2e;
+  --ink-light: #252538;
+  --gold: #c9a76b;
+  --gold-light: #e8d5a3;
+  --gold-pale: #f5edd8;
+  --jade: #5a8a7a;
+  --jade-light: #7ab8a0;
+  --crimson: #8b2500;
+  --crimson-light: #c04020;
+  --purple: #4a3060;
+  --purple-light: #7050a0;
+  --silver: #9090a8;
+  --silver-light: #b8b8cc;
+  --text-primary: #d4c5b2;
+  --text-secondary: #a09888;
+  --text-dim: #6a6268;
+  --star-glow: #ffd700;
+  --safe-bottom: env(safe-area-inset-bottom, 16px);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { 
+  width:100%; height:100%; overflow:hidden;
+  font-family: "Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", "Songti SC", serif;
+  background: var(--ink-deep);
+  color: var(--text-primary);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ============================================
+   Page Container & State Management
+   ============================================ */
+.page { 
+  position:absolute; top:0; left:0; width:100%; height:100%;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  opacity:0; pointer-events:none; transition: opacity 0.5s ease;
+  padding: 20px 24px;
+  padding-bottom: calc(20px + var(--safe-bottom));
+  overflow-y: auto;
+}
+.page.active { opacity:1; pointer-events:auto; }
+
+/* ============================================
+   LOADING PAGE
+   ============================================ */
+#loading-page {
+  background: radial-gradient(ellipse at center, #0f0f22 0%, #08080f 100%);
+}
+.loading-core {
+  position:relative; width:60px; height:60px;
+}
+.loading-seed {
+  width:12px; height:12px; background: var(--gold);
+  border-radius:50%; position:absolute; top:50%; left:50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 20px var(--gold), 0 0 40px var(--gold), 0 0 80px rgba(201,167,107,0.3);
+  animation: seedPulse 2s ease-in-out infinite;
+}
+@keyframes seedPulse {
+  0%,100% { box-shadow: 0 0 20px var(--gold), 0 0 40px var(--gold), 0 0 80px rgba(201,167,107,0.3); }
+  50% { box-shadow: 0 0 10px var(--gold), 0 0 25px var(--gold), 0 0 50px rgba(201,167,107,0.15); }
+}
+.loading-orbit { position:absolute; top:50%; left:50%; }
+.loading-particle {
+  position:absolute; width:3px; height:3px; background: var(--jade-light);
+  border-radius:50%; opacity:0.7;
+  animation: orbitSpin 3s linear infinite;
+}
+.loading-particle:nth-child(1) { animation-duration:3s; width:4px; opacity:0.9; }
+.loading-particle:nth-child(2) { animation-duration:4s; animation-delay:-1s; }
+.loading-particle:nth-child(3) { animation-duration:5s; animation-delay:-2s; }
+.loading-particle:nth-child(4) { animation-duration:3.5s; animation-delay:-1.5s; }
+.loading-particle:nth-child(5) { animation-duration:4.5s; animation-delay:-0.5s; width:2px; }
+@keyframes orbitSpin {
+  0% { transform: rotate(0deg) translateX(28px) rotate(0deg); }
+  100% { transform: rotate(360deg) translateX(28px) rotate(-360deg); }
+}
+.loading-quote {
+  margin-top:32px; font-size:14px; color: var(--text-secondary);
+  text-align:center; max-width:280px; line-height:1.8;
+  letter-spacing:0.05em; opacity:0; animation: fadeInUp 1s 0.5s forwards;
+}
+@keyframes fadeInUp {
+  from { opacity:0; transform:translateY(10px); }
+  to { opacity:1; transform:translateY(0); }
+}
+.loading-progress {
+  margin-top:24px; width:120px; height:1px; background:rgba(201,167,107,0.15);
+  border-radius:1px; overflow:hidden;
+}
+.loading-progress-bar {
+  height:100%; background:var(--gold); width:0%;
+  transition: width 0.3s ease;
+}
+
+/* ============================================
+   INTRO PAGE - Cinematic
+   ============================================ */
+#intro-page {
+  background: linear-gradient(180deg, #0a0815 0%, #12102a 30%, #1a1635 60%, #0f1228 100%);
+  background-image: url('assets/listenhub-20260616-152139-yi0adm.png');
+  background-size: cover; background-position: center;
+  overflow: hidden;
+}
+.intro-veil {
+  position:absolute; top:0; left:0; width:100%; height:100%;
+  background:radial-gradient(ellipse at 50% 60%, transparent 30%, rgba(8,8,15,0.7) 100%);
+  pointer-events:none; z-index:1;
+}
+#intro-canvas { position:absolute; top:0; left:0; width:100%; height:100%; z-index:2; pointer-events:none; }
+.intro-text-block { position:relative; z-index:3; display:flex; flex-direction:column; align-items:center; gap:14px; margin-bottom:48px; }
+.intro-line { font-size:18px; color:var(--text-secondary); letter-spacing:0.15em; opacity:0; transform:translateY(12px); transition:opacity 1s ease, transform 1s ease; }
+.intro-line.show { opacity:1; transform:translateY(0); }
+.intro-quote-final { position:relative; z-index:3; font-size:22px; color:var(--gold-light); letter-spacing:0.2em; opacity:0; transform:translateY(8px); transition:opacity 1.2s ease, transform 1.2s ease; margin-bottom:32px; }
+.intro-quote-final.show { opacity:1; transform:translateY(0); }
+@keyframes riseParticle {
+  0% { transform:translateY(100vh); opacity:0; }
+  10% { opacity:0.8; }
+  90% { opacity:0.4; }
+  100% { transform:translateY(-10vh); opacity:0; }
+}
+.intro-btn {
+  position:relative; z-index:3; margin-top:0; padding:14px 48px;
+  background:linear-gradient(135deg, rgba(201,167,107,0.2) 0%, rgba(201,167,107,0.1) 100%);
+  border:1px solid rgba(201,167,107,0.4); border-radius:2px;
+  color:var(--gold-light); font-size:16px; letter-spacing:0.15em;
+  cursor:pointer; transition:all 0.3s ease; opacity:0; font-family:inherit;
+}
+.intro-btn.show { opacity:1; }
+.intro-btn:active { background:rgba(201,167,107,0.35); transform:scale(0.97); }
+
+/* ============================================
+   QUIZ PAGE - Jade Tablet Interface
+   ============================================ */
+#quiz-page {
+  background: var(--ink-deep);
+  background-image: url('assets/listenhub-20260616-144507-cf4uvn.png');
+  background-size: cover; background-position: center;
+  justify-content: flex-start; padding-top: 56px;
+  gap: 20px;
+}
+.quiz-veil {
+  position:absolute; top:0; left:0; width:100%; height:100%;
+  background:radial-gradient(ellipse at 50% 30%, transparent 20%, rgba(8,8,15,0.55) 100%);
+  pointer-events:none; z-index:0;
+}
+.quiz-header { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; gap:10px; }
+.quiz-constellation { display:flex; gap:7px; flex-wrap:wrap; justify-content:center; max-width:300px; }
+.quiz-star {
+  width:8px; height:8px; border-radius:50%;
+  background:rgba(201,167,107,0.12); border:1px solid rgba(201,167,107,0.15);
+  transition:all 0.5s ease;
+}
+.quiz-star.done {
+  background:var(--gold); border-color:var(--gold);
+  box-shadow:0 0 10px rgba(201,167,107,0.6), 0 0 3px var(--gold-light);
+}
+.quiz-star.current {
+  border-color:var(--gold-light); box-shadow:0 0 12px rgba(201,167,107,0.4);
+  animation:starTwinkle 2s ease-in-out infinite;
+}
+@keyframes starTwinkle {
+  0%,100% { box-shadow:0 0 8px rgba(201,167,107,0.3); }
+  50% { box-shadow:0 0 18px rgba(201,167,107,0.6), 0 0 30px rgba(201,167,107,0.2); }
+}
+@keyframes selBurst {
+  0% { transform:translate(-50%,-50%) scale(0.3); opacity:0; }
+  40% { transform:translate(-50%,-50%) scale(1.2); opacity:1; }
+  100% { transform:translate(-50%,-50%) scale(1.5); opacity:0; }
+}
+.quiz-category-tag {
+  display:flex; align-items:center; gap:8px; padding:5px 16px; border-radius:20px;
+  background:rgba(15,15,26,0.7); border:1px solid rgba(201,167,107,0.2);
+  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+}
+.cat-icon { width:6px; height:6px; border-radius:50%; background:var(--gold); }
+.cat-text { font-size:12px; letter-spacing:0.12em; color:var(--gold-light); }
+.quiz-card-wrap {
+  position:relative; z-index:1; width:100%; max-width:350px;
+  display:flex; flex-direction:column; align-items:center; gap:16px;
+}
+.quiz-card {
+  width:100%; position:relative;
+  background-image:url('assets/listenhub-20260616-152810-kp8q6x.png');
+  background-size:cover; background-position:center;
+  border-radius:6px; overflow:hidden;
+  box-shadow:0 0 40px rgba(122,184,160,0.08), 0 8px 32px rgba(0,0,0,0.5);
+  transition:opacity 0.35s ease, transform 0.35s ease;
+}
+.quiz-card::before {
+  content:''; position:absolute; top:0; left:0; width:100%; height:100%;
+  background:radial-gradient(ellipse at 50% 0%, rgba(201,167,107,0.06) 0%, transparent 60%);
+  pointer-events:none;
+}
+.quiz-card.fade-out { opacity:0; transform:translateY(-16px) scale(0.98); }
+.quiz-card-inner {
+  position:relative; padding:28px 24px 24px;
+  display:flex; flex-direction:column; align-items:center; gap:12px;
+}
+.card-number { font-size:10px; letter-spacing:0.2em; color:var(--jade-light); opacity:0.7; }
+.card-question { font-size:17px; line-height:1.9; letter-spacing:0.04em; color:var(--text-primary); text-align:center; }
+.quiz-options { width:100%; display:flex; flex-direction:column; gap:12px; }
+.quiz-option {
+  width:100%; padding:18px 20px;
+  background-image:url('assets/listenhub-20260616-152515-v55nxz.png');
+  background-size:cover; background-position:center;
+  border:1px solid rgba(201,167,107,0.12); border-radius:4px;
+  color:var(--text-primary); font-size:15px; text-align:left;
+  cursor:pointer; transition:all 0.3s ease;
+  font-family:inherit; letter-spacing:0.03em; position:relative; overflow:hidden;
+  box-shadow:0 2px 12px rgba(0,0,0,0.3); display:flex; align-items:center; gap:12px;
+}
+.quiz-option:active {
+  background-image:url('assets/listenhub-20260616-152611-k56mzy.png'); background-size:cover;
+  border-color:rgba(201,167,107,0.5); transform:scale(0.98);
+  box-shadow:0 0 20px rgba(201,167,107,0.2);
+}
+.quiz-option.selected {
+  background-image:url('assets/listenhub-20260616-152712-3aygyi.png'); background-size:cover;
+  border-color:var(--gold);
+  box-shadow:0 0 24px rgba(201,167,107,0.3), inset 0 0 30px rgba(201,167,107,0.06);
+}
+.quiz-option-label {
+  display:inline-flex; align-items:center; justify-content:center;
+  width:26px; height:26px; border-radius:50%;
+  border:1px solid rgba(201,167,107,0.35);
+  font-size:12px; color:var(--gold-light); flex-shrink:0;
+  background:rgba(15,15,26,0.5);
+}
+/* ============================================
+   RESULT PAGE
+   ============================================ */
+#result-page {
+  background: var(--ink-deep);
+  background-size: cover;
+  background-position: center;
+  transition: background-image 0.8s ease;
+}
+.result-processing {
+  display:flex; flex-direction:column; align-items:center; gap:20px;
+}
+.result-spirit-orb {
+  width:40px; height:40px; border-radius:50%;
+  background: radial-gradient(circle, var(--gold-light) 0%, var(--gold) 30%, transparent 70%);
+  animation: orbCondense 1.5s ease-out forwards;
+}
+@keyframes orbCondense {
+  0% { transform:scale(3); opacity:0; }
+  50% { transform:scale(0.8); opacity:1; }
+  100% { transform:scale(1); opacity:1; }
+}
+.result-processing-text {
+  font-size:14px; color: var(--text-secondary);
+  letter-spacing:0.1em; animation: fadeInUp 1s 0.3s forwards; opacity:0;
+}
+.result-content {
+  display:flex; flex-direction:column; align-items:center; gap:16px;
+  width:100%; max-width:340px;
+  animation: fadeInUp 0.8s ease forwards;
+}
+.result-title {
+  font-size:36px; font-weight:bold; letter-spacing:0.2em;
+  color: var(--gold-light); text-align:center;
+  text-shadow: 0 0 30px rgba(201,167,107,0.3);
+  writing-mode: horizontal-tb;
+}
+.result-verdict {
+  font-size:15px; color: var(--text-primary);
+  text-align:center; line-height:1.8; letter-spacing:0.05em;
+  padding:0 10px;
+  border-left: 2px solid rgba(201,167,107,0.3);
+  border-right: 2px solid rgba(201,167,107,0.3);
+}
+.result-interpretation {
+  font-size:13px; color: var(--text-secondary);
+  text-align:center; line-height:1.8; max-width:280px;
+}
+.result-dimension-bars {
+  width:100%; display:flex; flex-direction:column; gap:8px;
+  margin-top:8px;
+}
+.dim-bar-row {
+  display:flex; align-items:center; gap:8px; font-size:11px;
+}
+.dim-bar-label { width:32px; color:var(--text-secondary); text-align:right; flex-shrink:0; }
+.dim-bar-track {
+  flex:1; height:6px; background:rgba(201,167,107,0.1); border-radius:3px; overflow:hidden;
+}
+.dim-bar-fill {
+  height:100%; background:linear-gradient(90deg, var(--gold), var(--gold-light));
+  border-radius:3px; transition: width 1s ease;
+}
+.dim-bar-pct { width:36px; color:var(--text-dim); font-size:10px; }
+.result-actions {
+  display:flex; flex-direction:column; gap:12px; width:100%; max-width:280px; margin-top:20px;
+}
+.result-btn {
+  width:100%; padding:14px;
+  border-radius:3px; font-size:15px; letter-spacing:0.1em;
+  cursor:pointer; text-align:center; font-family:inherit;
+  transition: all 0.3s ease;
+}
+.result-btn.primary {
+  background: linear-gradient(135deg, rgba(201,167,107,0.25), rgba(201,167,107,0.1));
+  border: 1px solid rgba(201,167,107,0.5); color: var(--gold-light);
+}
+.result-btn.secondary {
+  background: transparent;
+  border: 1px solid rgba(201,167,107,0.2); color: var(--text-secondary);
+}
+.result-btn:active { transform: scale(0.97); }
+
+/* Canvas container */
+#share-canvas { display:none; }
+
+/* ============================================
+   Global Animations & Utilities
+   ============================================ */
+.fade-in { animation: fadeInUp 0.6s ease forwards; }
+@keyframes float {
+  0%,100% { transform:translateY(0); }
+  50% { transform:translateY(-6px); }
+}
+.floating { animation: float 3s ease-in-out infinite; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width:0; }
+
+/* Category accent colors */
+.cat-survival { color: #c04020; }
+.cat-daoxin { color: #8050b0; }
+.cat-renqing { color: #5a8a7a; }
+.cat-karma { color: #c9a76b; }
+.cat-wendao { color: #6090c0; }
+</style>
+</head>
+<body>
+
+<!-- LOADING PAGE -->
+<div id="loading-page" class="page active">
+  <div class="loading-core">
+    <div class="loading-seed"></div>
+    <div class="loading-orbit"><div class="loading-particle"></div></div>
+    <div class="loading-orbit"><div class="loading-particle"></div></div>
+    <div class="loading-orbit"><div class="loading-particle"></div></div>
+    <div class="loading-orbit"><div class="loading-particle"></div></div>
+    <div class="loading-orbit"><div class="loading-particle"></div></div>
+  </div>
+  <div class="loading-quote" id="loading-quote"></div>
+  <div class="loading-progress"><div class="loading-progress-bar" id="loading-bar"></div></div>
+</div>
+
+<!-- INTRO PAGE -->
+<div id="intro-page" class="page">
+  <div class="intro-veil"></div>
+  <canvas id="intro-canvas"></canvas>
+  <div class="intro-text-block" id="intro-text-block">
+    <div class="intro-line" id="intro-line1">你从凡尘走来</div>
+    <div class="intro-line" id="intro-line2">见过生，见过死</div>
+    <div class="intro-line" id="intro-line3">见过天高地厚</div>
+  </div>
+  <div class="intro-quote-final" id="intro-quote-final">该问问自己的道了</div>
+  <button class="intro-btn" id="intro-btn" onclick="startQuiz()">开 始 问 道</button>
+</div>
+
+<!-- QUIZ PAGE -->
+<div id="quiz-page" class="page">
+  <div class="quiz-veil"></div>
+  <div class="quiz-header">
+    <div class="quiz-constellation" id="quiz-stars"></div>
+    <div class="quiz-category-tag" id="quiz-cat-tag">
+      <span class="cat-icon"></span>
+      <span class="cat-text" id="quiz-category"></span>
+    </div>
+  </div>
+  <div class="quiz-card-wrap">
+    <div class="quiz-card" id="quiz-card">
+      <div class="quiz-card-inner">
+        <div class="card-number" id="quiz-number"></div>
+        <div class="card-question" id="quiz-question"></div>
+      </div>
+    </div>
+    <div class="quiz-options" id="quiz-options"></div>
+  </div>
+</div>
+
+<!-- RESULT PAGE -->
+<div id="result-page" class="page">
+  <div class="result-processing" id="result-processing">
+    <div class="result-spirit-orb"></div>
+    <div class="result-processing-text">道果凝聚中…</div>
+  </div>
+  <div class="result-content" id="result-content" style="display:none">
+    <div class="result-title" id="result-title"></div>
+    <div class="result-verdict" id="result-verdict"></div>
+    <div class="result-interpretation" id="result-interpretation"></div>
+    <div class="result-dimension-bars" id="result-bars"></div>
+    <div class="result-actions">
+      <button class="result-btn primary" onclick="shareResult()">分享给道友</button>
+      <button class="result-btn secondary" onclick="downloadImage()">保存图片</button>
+      <button class="result-btn secondary" onclick="retakeQuiz()">重新问道</button>
+    </div>
+  </div>
+  <canvas id="share-canvas" width="1080" height="1920"></canvas>
+</div>
+
+<script>
+// ============================================
+// DATA: Questions & Results
+// ============================================
+const DIMENSIONS = ['逆鳞','守心','逍遥','追道','执念','轮回'];
+const DIM_MAX = { '逆鳞':37, '守心':43, '逍遥':33, '追道':32, '执念':28, '轮回':28 };
+
+const RESULTS = {
+  '逆鳞': { title:'逆命者', verdict:'我王林行走天地，磊磊两千年。修的，就是一根逆骨。', interpret:'你的道，是不屈的道。天地压你一寸，你便顶回一尺。命运对你而言不是用来接受的，而是用来打破的。你不信命，你信自己。' },
+  '守心': { title:'守道人', verdict:'我颠覆了整个天地，只为了摆正你的倒影。', interpret:'你的道，是守护的道。力量对你而言不是征服的工具，而是护住在意之人的盾。柔中带刚，看似温柔的选择里，藏着最深的坚持。' },
+  '逍遥': { title:'逍遥客', verdict:'天地之大，何处不可去？', interpret:'你的道，是自由的道。你不愿被任何规则束缚，也不想束缚任何人。人生对你而言是一场值得享受的旅程，何必苦大仇深。' },
+  '追道': { title:'求真者', verdict:'看山是山，看水是水。再看时，山不是山。', interpret:'你的道，是求真的道。你冷静、清醒，看透因果背后的因果。你不轻易下判断，因为你知道每种选择都有它的来路和去向。' },
+  '执念': { title:'不悔人', verdict:'纵使万劫不复，此心不悔。', interpret:'你的道，是执念的道。你认定的事，千难万险也要走下去。别人说你偏执，你自己知道——有些东西，放下了就不是你了。' },
+  '轮回': { title:'观棋人', verdict:'看山还是山，看水还是水。万事因果，不过一局棋。', interpret:'你的道，是超脱的道。你经历过、挣扎过、最后看淡了。不是不在乎，而是明白了——顺其自然有时是最大的勇气。' }
+};
+
+const CATEGORY_COLORS = {
+  '生存抉择':'#c04020','道心执念':'#8050b0','人情冷暖':'#5a8a7a','因果宿命':'#c9a76b','问道之途':'#6090c0'
+};
+
+const RESULT_BG = {
+  '逆鳞': 'assets/listenhub-20260616-151137-nz9h3r.png',
+  '守心': 'assets/listenhub-20260616-151240-j221if.png',
+  '逍遥': 'assets/listenhub-20260616-151353-v903dz.png',
+  '追道': 'assets/listenhub-20260616-151453-4u53m1.png',
+  '执念': 'assets/listenhub-20260616-151552-877ikt.png',
+  '轮回': 'assets/listenhub-20260616-151642-ea109l.png'
+};
+
+const CHARACTER_PORTRAITS = {
+  '逆鳞': 'assets/listenhub-20260616-151743-9ukxp5.png',
+  '守心': 'assets/listenhub-20260616-151843-jswe08.png',
+  '逍遥': 'assets/listenhub-20260616-151939-rpzu0i.png',
+  '追道': 'assets/listenhub-20260616-153056-rxaou0.png',
+  '执念': 'assets/listenhub-20260616-153145-9n3gfz.png',
+  '轮回': 'assets/listenhub-20260616-151642-ea109l.png'
+};
+
+const QUESTIONS = [
+  { id:1, category:'生存抉择', question:'你在宗门被废修为、逐出山门，身上只剩一枚祖传丹药。你会——', options:[
+    { label:'A', text:'立刻服下，恢复修为杀回去', scores:{'逆鳞':3,'守心':0,'逍遥':0,'追道':0,'执念':1,'轮回':0} },
+    { label:'B', text:'隐姓埋名，另寻机缘东山再起', scores:{'逆鳞':1,'守心':0,'逍遥':0,'追道':2,'执念':0,'轮回':0} },
+    { label:'C', text:'将丹药炼化分给曾照顾你的杂役弟子', scores:{'逆鳞':0,'守心':3,'逍遥':0,'追道':0,'执念':0,'轮回':0} },
+    { label:'D', text:'放弃修仙，回到凡间度过余生', scores:{'逆鳞':0,'守心':0,'逍遥':0,'追道':0,'执念':0,'轮回':3} }
+  ]},
+  { id:2, category:'生存抉择', question:'你被宿敌困于绝阵，对方给你两个选择：跪下臣服可活，不跪则神魂俱灭。你——', options:[
+    { label:'A', text:'宁死不下跪，站着死', scores:{'逆鳞':2,'守心':0,'逍遥':0,'追道':0,'执念':2,'轮回':0} },
+    { label:'B', text:'假意臣服，伺机反杀', scores:{'逆鳞':1,'守心':0,'逍遥':0,'追道':2,'执念':0,'轮回':0} },
+    { label:'C', text:'不跪也不逃，平静面对死亡', scores:{'逆鳞':0,'守心':1,'逍遥':0,'追道':0,'执念':0,'轮回':2} },
+    { label:'D', text:'大笑三声，饮酒一杯，管他生死', scores:{'逆鳞':1,'守心':0,'逍遥':3,'追道':0,'执念':0,'轮回':0} }
+  ]},
+  { id:3, category:'生存抉择', question:'你急需一件天材地宝突破境界，但此物被一凡人小村世代守护。强取则灭村，不强取则境界停滞。你——', options:[
+    { label:'A', text:'强行取走——凡人如蝼蚁，大道面前不必心软', scores:{'逆鳞':1,'守心':0,'逍遥':0,'追道':1,'执念':2,'轮回':0} },
+    { label:'B', text:'与村民交易，等价交换', scores:{'逆鳞':0,'守心':2,'逍遥':2,'追道':0,'执念':0,'轮回':0} },
+    { label:'C', text:'放弃此物，另寻他法', scores:{'逆鳞':0,'守心':2,'逍遥':0,'追道':0,'执念':0,'轮回':1} },
+    { label:'D', text:'等村民遭遇危机时出手相救，换取天材地宝', scores:{'逆鳞':0,'守心':1,'逍遥':0,'追道':2,'执念':0,'轮回':0} }
+  ]},
+  { id:4, category:'生存抉择', question:'杀你全家的仇人跪在你面前，他已是废人一个，求饶说愿以余生赎罪。你——', options:[
+    { label:'A', text:'一剑斩之——血债只能血偿', scores:{'逆鳞':1,'守心':0,'逍遥':0,'追道':0,'执念':2,'轮回':0} },
+    { label:'B', text:'放他走，恩怨两清，到此为止', scores:{'逆鳞':0,'守心':1,'逍遥':1,'追道':0,'执念':0,'轮回':2} },
+    { label:'C', text:'不杀他，但要他活着受罪，日日活在恐惧中', scores:{'逆鳞':2,'守心':0,'逍遥':0,'追道':1,'执念':0,'轮回':0} },
+    { label:'D', text:'问他为何这么做，听完再决定', scores:{'逆鳞':0,'守心':1,'逍遥':0,'追道':2,'执念':0,'轮回':0} }
+  ]},
+  { id:5, category:'道心执念', question:'你踏上修行之路，最初是为了什么？', options:[
+    { label:'A', text:'让欺辱过我的人付出代价', scores:{'逆鳞':2,'守心':0,'逍遥':0,'追道':0,'执念':1,'轮回':0} },
+    { label:'B', text:'保护在意的人不受伤害', scores:{'逆鳞':0,'守心':3,'逍遥':0,'追道':0,'执念':0,'轮回':0} },
+    { label:'C', text:'想看看这天地到底有多大', scores:{'逆鳞':0,'守心':0,'逍遥':3,'追道':0,'执念':0,'轮回':0} },
+    { label:'D', text:'想知道"道"究竟是什么', scores:{'逆鳞':0,'守心':0,'逍遥':0,'追道':2,'执念':0,'轮回':1} }
+  ]},
+  { id:6, category:'道心执念', question:'若能得长生，代价是忘记此生最爱之人。你是否愿意？', options:[
+    { label:'A', text:'愿意——大道无情，当斩则斩', scores:{'逆鳞':0,'守心':0,'逍遥':0,'追道':2,'执念':1,'轮回':0} },
+    { label:'B', text:'不愿——若忘了你，长生何用', scores:{'逆鳞':0,'守心':2,'逍遥':0,'追道':0,'执念':1,'轮回':0} },
+    { label:'C', text:'先成大道，再寻回记忆', scores:{'逆鳞':2,'守心':0,'逍遥':0,'追道':1,'执念':0,'轮回':0} },
+    { label:'D', text:'不分忘不忘——我带她一起长生', scores:{'逆鳞':2,'守心':1,'逍遥':1,'追道':0,'执念':0,'轮回':0} }
+  ]},
+  { id:7, category:'道心执念', question:'你所爱之人命悬一线，救她的唯一方法是屠尽一城无辜之人。你——', options:[
+    { label:'A', text:'屠城——为她，负了天下又何妨', scores:{'逆鳞':1,'守心':1,'逍遥':0,'追道':0,'执念':2,'轮回':0} },
+    { label:'B', text:'不屠——她若知道我用无辜性命换她，永远不会原谅我', scores:{'逆鳞':0,'守心':3,'逍遥':0,'追道':0,'执念':0,'轮回':0} },
+    { label:'C', text:'寻找第三种方法，哪怕只有一丝可能', scores:{'逆鳞':1,'守心':1,'逍遥':1,'追道':1,'执念':0,'轮回':0} },
+    { label:'D', text:'陪她一起走，黄泉路上不让她孤单', scores:{'逆鳞':0,'守心':2,'逍遥':0,'追道':0,'执念':0,'轮回':1} }
+  ]},
+  { id:8, category:'道心执念', question:'你苦修千年只为复活一个人。有人告诉你：她已入轮回过得很好，强行拉回只会毁了她新的安宁。你——', options:[
+    { label:'A', text:'远远看她一眼，确认她真的幸福，然后放手', scores:{'逆鳞':0,'守心':2,'逍遥':0,'追道':0,'执念':0,'轮回':1} },
+    { label:'B', text:'不信任何人，继续寻找复活之法', scores:{'逆鳞':2,'守心':0,'逍遥':0,'追道':0,'执念':1,'轮回':0} },
+    { label:'C', text:'去看她一眼，然后祝福她的新人生', scores:{'逆鳞':0,'守心':2,'逍遥':1,'追道':0,'执念':0,'轮回':0} },
+    { label:'D', text:'拉她回来——她的安宁，必须由我来给', scores:{'逆鳞':1,'守心':0,'逍遥':0,'追道':0,'执念':2,'轮回':0} }
+  ]},
+  { id:9, category:'人情冷暖', question:'你发现至交好友暗中投靠了你的宿敌。你——', options:[
+    { label:'A', text:'当面质问他，给他一个解释的机会', scores:{'逆鳞':0,'守心':3,'逍遥':0,'追道':0,'执念':0,'轮回':0} },
+    { label:'B', text:'不问缘由，转身离开，从此陌路', scores:{'逆鳞':2,'守心':0,'逍遥':0,'追道':0,'执念':1,'轮回':0} },
+    { label:'C', text:'假装不知，暗中布局反制', scores:{'逆鳞':0,'守心':0,'逍遥':0,'追道':3,'执念':0,'轮回':0} },
+    { label:'D', text:'理解他的选择——人不为己天诛地灭', scores:{'逆鳞':0,'守心':0,'逍遥':1,'追道':0,'执念':0,'轮回':2} }
+  ]},
+  { id:10, category:'人情冷暖', question:'你发现师父收你为徒，从一开始就是为了把你炼成他的替身鼎炉。你——', options:[
+    { label:'A', text:'杀师证道——你算计我，就别怪我心狠手辣', scores:{'逆鳞':2,'守心':0,'逍遥':0,'追道':0,'执念':1,'轮回':0} },
+    { label:'B', text:'逃走，从此独自修行，不再信任何人', scores:{'逆鳞':1,'守心':0,'逍遥':1,'追道':0,'执念':0,'轮回':1} },
+    { label:'C', text:'接受——他用我，我也在用他，各取所需', scores:{'逆鳞':0,'守心':0,'逍遥':0,'追道':2,'执念':0,'轮回':1} },
+    { label:'D', text:'给他一次机会：若他收手，师徒情分还在', scores:{'逆鳞':0,'守心':2,'逍遥':0,'追道':0,'执念':0,'轮回':1} }
+  ]},
+  { id:11, category:'人情冷暖', question:'你欠一个人一条命。但他现在要你去做一件违背你道心的事来偿还。你——', options:[
+    { label:'A', text:'还命不还道——用其他方式偿还这份恩情', scores:{'逆鳞':0,'守心':2,'逍遥':0,'追道':1,'执念':0,'轮回':0} },
+    { label:'B', text:'恩情归恩情，道心归道心——说服他换一件事', scores:{'逆鳞':0,'守心':1,'逍遥':2,'追道':1,'执念':0,'轮回':0} },
+    { label:'C', text:'做——还了这次，从此两不相欠', scores:{'逆鳞':1,'守心':0,'逍遥':0,'追道':0,'执念':2,'轮回':0} },
+    { label:'D', text:'恩是枷锁，斩断便是', scores:{'逆鳞':2,'守心':0,'逍遥':0,'追道':0,'执念':2,'轮回':0} }
+  ]},
+  { id:12, category:'人情冷暖', question:'修行路上有人愿陪你同行，但你走得越快越远，她就越跟不上。你——', options:[
+    { label:'A', text:'放慢脚步，陪她走', scores:{'逆鳞':0,'守心':3,'逍遥':0,'追道':0,'执念':0,'轮回':0} },
+    { label:'B', text:'继续独行——大道本来就是孤独的', scores:{'逆鳞':0,'守心':0,'逍遥':0,'追道':1,'执念':2,'轮回':0} },
+    { label:'C', text:'帮她找到她自己的道，然后并肩而行', scores:{'逆鳞':1,'守心':2,'逍遥':0,'追道':0,'执念':0,'轮回':0} },
+    { label:'D', text:'不回头也不挽留——有缘自会再见', scores:{'逆鳞':0,'守心':0,'逍遥':2,'追道':0,'执念':0,'轮回':1} }
+  ]},
+  { id:13, category:'因果宿命', question:'你如何看待"我命由我不由天"？', options:[
+    { label:'A', text:'全力践行——命运就是用来打破的', scores:{'逆鳞':3,'守心':0,'逍遥':0,'追道':0,'执念':1,'轮回':0} },
+    { label:'B', text:'半信半疑——有些因果确实挣脱不开', scores:{'逆鳞':0,'守心':1,'逍遥':0,'追道':2,'执念':0,'轮回':0} },
+    { label:'C', text:'看透了——逆天也好顺天也罢，都是道的一部分', scores:{'逆鳞':0,'守心':0,'逍遥':0,'追道':1,'执念':0,'轮回':2} },
+    { label:'D', text:'疲惫了——逆了一生，不过是从一个因果跳入另一个', scores:{'逆鳞':0,'守心':0,'逍遥':2,'追道':0,'执念':0,'轮回':2} }
+  ]},
+  { id:14, category:'因果宿命', question:'一个婴儿站在你面前，你知道他前世是你挚爱之人。他什么都不记得了。你——', options:[
+    { label:'A', text:'默默守护他成长，不打扰他的新人生', scores:{'逆鳞':0,'守心':2,'逍遥':0,'追道':0,'执念':0,'轮回':1} },
+    { label:'B', text:'收他为徒，让他重新认识你', scores:{'逆鳞':1,'守心':2,'逍遥':0,'追道':0,'执念':1,'轮回':0} },
+    { label:'C', text:'等他自然觉醒前世记忆的那一天', scores:{'逆鳞':0,'守心':1,'逍遥':0,'追道':1,'执念':0,'轮回':1} },
+    { label:'D', text:'走过去，蹲下来笑着跟他说：好久不见', scores:{'逆鳞':0,'守心':1,'逍遥':2,'追道':0,'执念':0,'轮回':0} }
+  ]},
+  { id:15, category:'因果宿命', question:'你被人算计种下因果诅咒，终将反噬。斩断因果的唯一方法是让施咒之人魂飞魄散。你——', options:[
+    { label:'A', text:'找到他，让他死得干净——然后接过他的因果', scores:{'逆鳞':2,'守心':0,'逍遥':0,'追道':0,'执念':1,'轮回':0} },
+    { label:'B', text:'不斩因果——把诅咒炼成自己的力量', scores:{'逆鳞':2,'守心':0,'逍遥':0,'追道':1,'执念':0,'轮回':0} },
+    { label:'C', text:'找更高级的存在帮你化解', scores:{'逆鳞':0,'守心':0,'逍遥':1,'追道':2,'执念':0,'轮回':0} },
+    { label:'D', text:'等诅咒降临，坦然承受——因果自有定数', scores:{'逆鳞':0,'守心':1,'逍遥':0,'追道':0,'执念':0,'轮回':2} }
+  ]},
+  { id:16, category:'因果宿命', question:'你逆天改命成功，代价是死后不入轮回、彻底消失。你——', options:[
+    { label:'A', text:'值了——活着时做成了想做的事就够了', scores:{'逆鳞':1,'守心':0,'逍遥':2,'追道':0,'执念':0,'轮回':0} },
+    { label:'B', text:'寻找规避代价的方法——我不信这世上没有漏洞', scores:{'逆鳞':2,'守心':0,'逍遥':0,'追道':1,'执念':0,'轮回':0} },
+    { label:'C', text:'有些后悔——有些事情或许不该逆', scores:{'逆鳞':0,'守心':1,'逍遥':0,'追道':0,'执念':0,'轮回':2} },
+    { label:'D', text:'无所谓——我从一开始就没打算死', scores:{'逆鳞':2,'守心':0,'逍遥':0,'追道':0,'执念':1,'轮回':0} }
+  ]},
+  { id:17, category:'问道之途', question:'修行的终点，对你而言是什么？', options:[
+    { label:'A', text:'成为最强——让天地不敢负我', scores:{'逆鳞':2,'守心':0,'逍遥':0,'追道':0,'执念':1,'轮回':0} },
+    { label:'B', text:'守护想守护的人，让他们平安喜乐', scores:{'逆鳞':0,'守心':3,'逍遥':0,'追道':0,'执念':0,'轮回':0} },
+    { label:'C', text:'看尽世间一切风景，不留遗憾', scores:{'逆鳞':0,'守心':0,'逍遥':3,'追道':0,'执念':0,'轮回':0} },
+    { label:'D', text:'超越一切境界，与道合一', scores:{'逆鳞':0,'守心':0,'逍遥':0,'追道':2,'执念':0,'轮回':1} }
+  ]},
+  { id:18, category:'问道之途', question:'你修行获得的强大力量，最终应该用来做什么？', options:[
+    { label:'A', text:'改变不公的规则，重塑天地秩序', scores:{'逆鳞':2,'守心':0,'逍遥':0,'追道':1,'执念':1,'轮回':0} },
+    { label:'B', text:'让在意的人不再受任何伤害', scores:{'逆鳞':0,'守心':3,'逍遥':0,'追道':0,'执念':0,'轮回':0} },
+    { label:'C', text:'想干嘛就干嘛——没人能管我', scores:{'逆鳞':1,'守心':0,'逍遥':2,'追道':0,'执念':0,'轮回':0} },
+    { label:'D', text:'力量本身没有意义——修行本身就是意义', scores:{'逆鳞':0,'守心':0,'逍遥':0,'追道':1,'执念':0,'轮回':2} }
+  ]},
+  { id:19, category:'问道之途', question:'成仙之后，感情是羁绊还是助力？', options:[
+    { label:'A', text:'羁绊——斩断七情六欲才能走得更远', scores:{'逆鳞':0,'守心':0,'逍遥':0,'追道':2,'执念':2,'轮回':0} },
+    { label:'B', text:'助力——有想守护的人，才有变强的动力', scores:{'逆鳞':1,'守心':2,'逍遥':0,'追道':0,'执念':0,'轮回':0} },
+    { label:'C', text:'看情况——有些感情该留，有些该舍', scores:{'逆鳞':0,'守心':0,'逍遥':1,'追道':1,'执念':0,'轮回':1} },
+    { label:'D', text:'不分羁绊或助力——正是这些感情让你还是你', scores:{'逆鳞':0,'守心':2,'逍遥':0,'追道':0,'执念':0,'轮回':1} }
+  ]},
+  { id:20, category:'问道之途', question:'若有一天，你站在了道的尽头。你希望回头看到什么？', options:[
+    { label:'A', text:'看到我曾经对抗过的天，终于低下了头', scores:{'逆鳞':2,'守心':0,'逍遥':0,'追道':0,'执念':1,'轮回':0} },
+    { label:'B', text:'看到我在乎的人，笑着站在那里等我', scores:{'逆鳞':0,'守心':3,'逍遥':0,'追道':0,'执念':0,'轮回':0} },
+    { label:'C', text:'看到一路走来的我，没有辜负这一生', scores:{'逆鳞':0,'守心':0,'逍遥':2,'追道':1,'执念':0,'轮回':0} },
+    { label:'D', text:'什么都不看到——天地与我并生，万物与我为一', scores:{'逆鳞':0,'守心':0,'逍遥':0,'追道':1,'执念':0,'轮回':2} }
+  ]}
+];
+
+const LOADING_QUOTES = [
+  '顺为凡，逆则仙，只在心中一念间。',
+  '这雨，出生于天，死于大地，中间的过程，便是人生。',
+  '我辈修士，何惜一战！',
+  '记忆是掌心的水，终究会从指缝中流淌干净。'
+];
+
+// ============================================
+// STATE
+// ============================================
+let currentQuestion = 0;
+let answers = []; // array of selected option indices
+let introTimer = null;
+
+// ============================================
+// PAGE SWITCHING
+// ============================================
+function showPage(pageId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(pageId).classList.add('active');
+  if (pageId === 'quiz-page') document.getElementById('quiz-page').scrollTop = 0;
+  if (pageId === 'result-page') document.getElementById('result-page').scrollTop = 0;
+}
+
+// ============================================
+// LOADING
+// ============================================
+(function initLoading() {
+  const quote = LOADING_QUOTES[Math.floor(Math.random() * LOADING_QUOTES.length)];
+  document.getElementById('loading-quote').textContent = quote;
+  
+  let progress = 0;
+  const bar = document.getElementById('loading-bar');
+  const interval = setInterval(() => {
+    progress += Math.random() * 15 + 5;
+    if (progress > 100) progress = 100;
+    bar.style.width = progress + '%';
+    if (progress >= 100) {
+      clearInterval(interval);
+      setTimeout(() => showPage('intro-page'), 400);
+      setTimeout(startIntroAnimation, 600);
+    }
+  }, 200);
+})();
+
+// ============================================
+// INTRO ANIMATION
+// ============================================
+function startIntroAnimation() {
+  const canvas = document.getElementById('intro-canvas');
+  const ctx = canvas.getContext('2d');
+  function resize() {
+    canvas.width = canvas.offsetWidth * (window.devicePixelRatio || 1);
+    canvas.height = canvas.offsetHeight * (window.devicePixelRatio || 1);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
+  }
+  resize(); window.addEventListener('resize', resize);
+  const W = canvas.offsetWidth, H = canvas.offsetHeight;
+  const particles = [];
+  for (let i = 0; i < 30; i++) {
+    particles.push({ x:Math.random()*W, y:Math.random()*H, r:Math.random()*1.5+0.5, speed:Math.random()*0.3+0.1, opacity:Math.random()*0.6+0.2, wobble:Math.random()*0.5 });
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    particles.forEach(p => {
+      p.y -= p.speed; p.x += Math.sin(p.y*0.01)*p.wobble;
+      if (p.y < -10) { p.y = H+10; p.x = Math.random()*W; }
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(201,167,107,${p.opacity})`; ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x, p.y+3, p.r*1.5, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(201,167,107,${p.opacity*0.2})`; ctx.fill();
+    });
+  }
+  let animId;
+  function loop() { draw(); animId = requestAnimationFrame(loop); }
+  loop();
+  const l1=document.getElementById('intro-line1'), l2=document.getElementById('intro-line2'), l3=document.getElementById('intro-line3');
+  const qf=document.getElementById('intro-quote-final'), btn=document.getElementById('intro-btn');
+  setTimeout(() => l1.classList.add('show'), 400);
+  setTimeout(() => l2.classList.add('show'), 1400);
+  setTimeout(() => l3.classList.add('show'), 2400);
+  setTimeout(() => { l1.classList.remove('show'); l2.classList.remove('show'); l3.classList.remove('show'); }, 3800);
+  setTimeout(() => qf.classList.add('show'), 4200);
+  setTimeout(() => btn.classList.add('show'), 5200);
+  introTimer = { cancel: () => cancelAnimationFrame(animId) };
+}
+
+function startQuiz() {
+  if (introTimer) introTimer.cancel();
+  currentQuestion = 0;
+  answers = [];
+  showPage('quiz-page');
+  renderQuizProgress();
+  renderQuestion();
+}
+
+// ============================================
+// QUIZ ENGINE
+// ============================================
+function renderQuizProgress() {
+  const container = document.getElementById('quiz-stars');
+  container.innerHTML = '';
+  for (let i = 0; i < 20; i++) {
+    const star = document.createElement('div');
+    star.className = 'quiz-star';
+    if (i < answers.length) star.classList.add('done');
+    if (i === currentQuestion && i < 20) star.classList.add('current');
+    container.appendChild(star);
+  }
+}
+
+function renderQuestion() {
+  const q = QUESTIONS[currentQuestion];
+  document.getElementById('quiz-category').textContent = '第' + (currentQuestion+1) + '问 · ' + q.category;
+  document.getElementById('quiz-number').textContent = '';
+  
+  if (q.category) {
+    const cat = q.category;
+    const tag = document.getElementById('quiz-cat-tag');
+    tag.style.borderColor = (CATEGORY_COLORS[cat] || '#c9a76b') + '44';
+    document.querySelector('#quiz-cat-tag .cat-icon').style.background = CATEGORY_COLORS[cat] || '#c9a76b';
+  }
+  
+  const card = document.getElementById('quiz-card');
+  card.classList.remove('fade-out');
+  document.getElementById('quiz-question').textContent = q.question;
+  
+  const optContainer = document.getElementById('quiz-options');
+  optContainer.innerHTML = '';
+  
+  q.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-option';
+    btn.innerHTML = `<span class="quiz-option-label">${opt.label}</span>${opt.text}`;
+    btn.addEventListener('click', () => selectOption(idx, btn));
+    optContainer.appendChild(btn);
+  });
+}
+
+function selectOption(idx, btn) {
+  // Show selection effect overlay
+  const effect = document.createElement('div');
+  effect.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:200px;height:200px;pointer-events:none;z-index:100;background:url(assets/listenhub-20260616-152855-pxwrq6.png) center/contain no-repeat;animation:selBurst 0.6s ease-out forwards';
+  document.body.appendChild(effect);
+  setTimeout(() => effect.remove(), 600);
+  
+  // Mark selected
+  document.querySelectorAll('.quiz-option').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  
+  // Disable all options
+  document.querySelectorAll('.quiz-option').forEach(b => b.style.pointerEvents = 'none');
+  
+  answers[currentQuestion] = idx;
+  
+  setTimeout(() => {
+    if (currentQuestion < 19) {
+      currentQuestion++;
+      renderQuizProgress();
+      // Fade transition
+      const card = document.getElementById('quiz-card');
+      card.classList.add('fade-out');
+      setTimeout(() => {
+        renderQuestion();
+        card.classList.remove('fade-out');
+      }, 300);
+    } else {
+      // All done
+      renderQuizProgress();
+      setTimeout(() => showResult(), 300);
+    }
+  }, 400);
+}
+
+// ============================================
+// SCORING & RESULTS
+// ============================================
+function calculateScores() {
+  const scores = {};
+  DIMENSIONS.forEach(d => scores[d] = 0);
+  
+  QUESTIONS.forEach((q, qi) => {
+    const chosen = q.options[answers[qi]];
+    DIMENSIONS.forEach(d => {
+      scores[d] += chosen.scores[d];
+    });
+  });
+  
+  return scores;
+}
+
+function getResult(scores) {
+  // Normalize by max
+  const pcts = {};
+  DIMENSIONS.forEach(d => {
+    pcts[d] = Math.round((scores[d] / DIM_MAX[d]) * 100);
+  });
+  
+  // Find top dimension
+  let topDim = DIMENSIONS[0];
+  DIMENSIONS.forEach(d => {
+    if (pcts[d] > pcts[topDim]) topDim = d;
+  });
+  
+  return { topDim, pcts, scores };
+}
+
+function showResult() {
+  showPage('result-page');
+  document.getElementById('result-processing').style.display = 'flex';
+  document.getElementById('result-content').style.display = 'none';
+  
+  const { topDim, pcts, scores } = getResult(calculateScores());
+  const result = RESULTS[topDim];
+  
+  // Set result background dynamically
+  document.getElementById('result-page').style.backgroundImage = `url('${RESULT_BG[topDim]}')`;
+  
+  setTimeout(() => {
+    document.getElementById('result-processing').style.display = 'none';
+    document.getElementById('result-content').style.display = 'flex';
+    
+    document.getElementById('result-title').textContent = result.title;
+    document.getElementById('result-verdict').textContent = '「' + result.verdict + '」';
+    document.getElementById('result-interpretation').textContent = result.interpret;
+    
+    // Dimension bars
+    const barsContainer = document.getElementById('result-bars');
+    barsContainer.innerHTML = '';
+    const dimLabels = { '逆鳞':'逆','守心':'守','逍遥':'逍','追道':'追','执念':'执','轮回':'轮' };
+    DIMENSIONS.forEach(d => {
+      const row = document.createElement('div');
+      row.className = 'dim-bar-row';
+      row.innerHTML = `
+        <span class="dim-bar-label">${dimLabels[d]}</span>
+        <div class="dim-bar-track"><div class="dim-bar-fill" style="width:0%"></div></div>
+        <span class="dim-bar-pct">${pcts[d]}%</span>
+      `;
+      barsContainer.appendChild(row);
+    });
+    
+    // Animate bars
+    setTimeout(() => {
+      document.querySelectorAll('.dim-bar-fill').forEach(bar => {
+        bar.style.width = bar.parentElement.nextElementSibling.textContent;
+      });
+    }, 100);
+    
+    // Generate share image
+    setTimeout(() => generateShareImage(topDim, pcts, scores), 500);
+  }, 2000);
+}
+
+// ============================================
+// CANVAS SHARE IMAGE
+// ============================================
+function generateShareImage(topDim, pcts, scores) {
+  const canvas = document.getElementById('share-canvas');
+  const ctx = canvas.getContext('2d');
+  const W = 1080, H = 1920;
+  
+  // Load background image
+  const bgImg = new Image();
+  bgImg.crossOrigin = 'anonymous';
+  bgImg.onload = function() {
+    ctx.drawImage(bgImg, 0, 0, W, H);
+    drawShareContent(ctx, W, H, topDim, pcts, scores);
+  };
+  bgImg.onerror = function() {
+    drawShareContent(ctx, W, H, topDim, pcts, scores);
+  };
+  bgImg.src = RESULT_BG[topDim];
+}
+
+function drawShareContent(ctx, W, H, topDim, pcts, scores) {
+  // Dark overlay for text readability
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  ctx.fillRect(0, 0, W, H);
+  
+  // Spirit particles
+  ctx.fillStyle = 'rgba(201,167,107,0.25)';
+  for (let i = 0; i < 30; i++) {
+    const px = Math.random() * W;
+    const py = Math.random() * H * 0.7;
+    const size = Math.random() * 3 + 1;
+    ctx.beginPath();
+    ctx.arc(px, py, size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  
+  // Title - vertical calligraphy style
+  const result = RESULTS[topDim];
+  ctx.fillStyle = '#e8d5a3';
+  ctx.font = 'bold 72px "Noto Serif SC", "STSong", "SimSun", serif';
+  ctx.textAlign = 'center';
+  ctx.shadowColor = 'rgba(201,167,107,0.4)';
+  ctx.shadowBlur = 30;
+  ctx.fillText(result.title, W/2, 520);
+  ctx.shadowBlur = 0;
+  
+  // Verdict
+  ctx.fillStyle = '#d4c5b2';
+  ctx.font = '26px "Noto Serif SC", "STSong", "SimSun", serif';
+  const verdictLines = wrapText(ctx, '「' + result.verdict + '」', W - 200);
+  verdictLines.forEach((line, i) => {
+    ctx.fillText(line, W/2, 620 + i * 40);
+  });
+  
+  // Interpretation
+  ctx.fillStyle = '#a09888';
+  ctx.font = '22px "Noto Serif SC", "STSong", "SimSun", serif';
+  const interpLines = wrapText(ctx, result.interpret, W - 240);
+  interpLines.forEach((line, i) => {
+    ctx.fillText(line, W/2, 800 + i * 36);
+  });
+  
+  // Dimension bars
+  const dimLabels = { '逆鳞':'逆鳞','守心':'守心','逍遥':'逍遥','追道':'追道','执念':'执念','轮回':'轮回' };
+  const barY = 1050;
+  DIMENSIONS.forEach((d, i) => {
+    const y = barY + i * 50;
+    // Label
+    ctx.fillStyle = '#6a6268';
+    ctx.font = '20px "Noto Serif SC", "STSong", serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(dimLabels[d], 180, y + 10);
+    
+    // Track
+    const trackX = 210, trackW = 600, trackH = 10;
+    ctx.fillStyle = 'rgba(201,167,107,0.1)';
+    ctx.fillRect(trackX, y, trackW, trackH);
+    
+    // Fill
+    const fillW = (pcts[d] / 100) * trackW;
+    const barGrad = ctx.createLinearGradient(trackX, 0, trackX + trackW, 0);
+    barGrad.addColorStop(0, '#c9a76b');
+    barGrad.addColorStop(1, '#e8d5a3');
+    ctx.fillStyle = barGrad;
+    ctx.fillRect(trackX, y, fillW, trackH);
+    
+    // Percentage
+    ctx.fillStyle = '#a09888';
+    ctx.font = '18px "Noto Serif SC", "STSong", serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(pcts[d] + '%', trackX + trackW + 20, y + 10);
+  });
+  
+  // Footer
+  ctx.fillStyle = '#6a6268';
+  ctx.font = '16px "Noto Serif SC", "STSong", serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('《仙逆》× 问道测试', W/2, H - 120);
+  ctx.fillText('顺为凡，逆则仙', W/2, H - 90);
+  
+  // Border frame (subtle)
+  ctx.strokeStyle = 'rgba(201,167,107,0.15)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(30, 30, W - 60, H - 60);
+}
+
+function wrapText(ctx, text, maxWidth) {
+  const lines = [];
+  let current = '';
+  for (const char of text) {
+    const test = current + char;
+    if (ctx.measureText(test).width > maxWidth && current.length > 0) {
+      lines.push(current);
+      current = char;
+    } else {
+      current = test;
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
+}
+
+function downloadImage() {
+  const canvas = document.getElementById('share-canvas');
+  const link = document.createElement('a');
+  link.download = '仙逆问道_我的道果.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+
+function shareResult() {
+  const canvas = document.getElementById('share-canvas');
+  canvas.toBlob(blob => {
+    if (navigator.share) {
+      navigator.share({
+        title: '仙逆·问道 — 我的道果',
+        text: '测测你的仙逆道果是什么？',
+        files: [new File([blob], '仙逆问道.png', { type: 'image/png' })]
+      }).catch(() => {});
+    } else {
+      downloadImage();
+    }
+  }, 'image/png');
+}
+
+function retakeQuiz() {
+  currentQuestion = 0;
+  answers = [];
+  showPage('quiz-page');
+  renderQuizProgress();
+  renderQuestion();
+  document.getElementById('quiz-page').scrollTop = 0;
+}
+</script>
+</body>
+</html>
